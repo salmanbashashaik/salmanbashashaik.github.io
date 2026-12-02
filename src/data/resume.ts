@@ -325,7 +325,7 @@ export const PERSONAL = {
   intro:
     "Away from the keyboard I'm usually on a tennis court, deep in a book, or losing to my brother at something.",
   items: [
-    { label: "Tennis", text: "My main way to reset. I play whenever the weather and my schedule allow." },
+    { label: "Tennis and running", text: "My main way to reset. I play tennis whenever the weather and my schedule allow, and I go for a run sometimes." },
     { label: "Reading", text: "Sometimes. I read in bursts, and then not at all for a while." },
     { label: "Gaming", text: "Mostly with my brother, which is how I stay close from far away." },
     {
