@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Pause, Play, SkipBack, SkipForward } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 
 type Track = { title: string; artist: string; url: string; image?: string; duration?: number };
 type Now = Track & { playing: boolean; progress?: number };
@@ -59,11 +59,12 @@ export default function Spotify() {
 
   const { top = [], artists = [] } = data;
   const duration = now?.duration ?? 0;
-  const progress = now?.playing ? Math.min(duration, (now.progress ?? 0) + elapsed) : 0;
+  // While playing, advance from the last fetch; while paused, hold where Spotify says it stopped.
+  const progress = Math.min(duration, (now?.progress ?? 0) + (now?.playing ? elapsed : 0));
   const pct = duration ? (progress / duration) * 100 : 0;
 
   return (
-    <article className="sm:col-span-2 grid md:grid-cols-[minmax(0,330px)_1fr] gap-5 items-stretch">
+    <article className={`sm:col-span-2 grid gap-5 items-stretch ${now ? "md:grid-cols-[minmax(0,330px)_1fr]" : ""}`}>
       {/* The player */}
       {now && (
         <div
@@ -101,25 +102,20 @@ export default function Spotify() {
               <div className="h-full rounded-full" style={{ width: `${pct}%`, background: "#d9855f", transition: "width .5s linear" }} />
             </div>
             <div className="mono flex justify-between text-[10px] mt-1.5 opacity-60">
-              <span>{now.playing ? mmss(progress) : "0:00"}</span>
+              <span>{mmss(progress)}</span>
               <span>{duration ? mmss(duration) : ""}</span>
             </div>
           </div>
 
-          <div className="mt-3 flex items-center justify-center gap-6">
-            <SkipBack size={18} className="opacity-60" aria-hidden />
-            <a
-              href={now.url}
-              target="_blank"
-              rel="noreferrer"
-              aria-label="Open in Spotify"
-              className="grid place-items-center h-11 w-11 rounded-full"
-              style={{ background: "#f5f1e8", color: "#1d1b18" }}
-            >
-              {now.playing ? <Pause size={18} fill="currentColor" /> : <Play size={18} fill="currentColor" className="ml-0.5" />}
-            </a>
-            <SkipForward size={18} className="opacity-60" aria-hidden />
-          </div>
+          <a
+            href={now.url}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-4 self-center inline-flex items-center gap-1.5 rounded-full px-4 py-2 text-[0.82rem] font-medium"
+            style={{ background: "#f5f1e8", color: "#1d1b18" }}
+          >
+            Listen on Spotify <ArrowUpRight size={14} aria-hidden />
+          </a>
         </div>
       )}
 

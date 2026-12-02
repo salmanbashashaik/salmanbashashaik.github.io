@@ -15,32 +15,60 @@ const cors = (origin) => ({
 
 /* Spotify rate-limits hard, so answers are cached in D1: the access token for ~50 minutes,
    what's playing for 15 seconds, and top tracks/artists/recent plays for 30 minutes.
-   If Spotify errors (e.g. 429), the last good answer is served instead. */
-async function cached(env, key, ttlMs, fn) {
+   If Spotify errors (e.g. 429), the last good answer is served instead.
+   `good` decides whether a fresh answer is worth keeping: an empty answer never
+   overwrites real data, otherwise one blank reply from Spotify wipes the card.
+   `stale: false` is for values that are useless once expired (the access token). */
+async function cached(env, key, ttlMs, fn, { good = (v) => !!v, stale = true } = {}) {
   const row = await env.DB.prepare("SELECT v, ts FROM cache WHERE k = ?").bind(key).first();
   if (row && Date.now() - row.ts < ttlMs) return JSON.parse(row.v);
   let fresh = null;
   try { fresh = await fn(); } catch { /* fall through to stale */ }
-  if (fresh) {
+  if (fresh && (good(fresh) || !row)) {
     await env.DB.prepare("INSERT OR REPLACE INTO cache (k, v, ts) VALUES (?, ?, ?)").bind(key, JSON.stringify(fresh), Date.now()).run();
     return fresh;
   }
-  return row ? JSON.parse(row.v) : null;
+  if (row && stale) {
+    // Spotify answered, just with nothing: keep the old answer and wait a full TTL before asking again.
+    if (fresh) await env.DB.prepare("UPDATE cache SET ts = ? WHERE k = ?").bind(Date.now(), key).run();
+    return JSON.parse(row.v);
+  }
+  return fresh;
 }
 
+const hasMusic = (s) => !!(s && (s.last || (s.top && s.top.length) || (s.artists && s.artists.length)));
+
+/* Spotify refresh tokens expire (180 days for this app). When Spotify hands back a new one
+   while renewing, it is kept in the cache table as 'refresh' and used from then on, so the
+   connection renews itself instead of dying on a fixed date. The SPOTIFY_REFRESH_TOKEN secret
+   is the fallback; connect-spotify.mjs deletes 'refresh' so a reconnect always takes effect. */
 async function token(env) {
   const t = await cached(env, "token", 50 * 60 * 1000, async () => {
-    const r = await fetch("https://accounts.spotify.com/api/token", {
-      method: "POST",
-      headers: {
-        Authorization: "Basic " + btoa(`${env.SPOTIFY_CLIENT_ID}:${env.SPOTIFY_CLIENT_SECRET}`),
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
-      body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: env.SPOTIFY_REFRESH_TOKEN }),
-    });
-    const j = await r.json();
-    return j.access_token ? { t: j.access_token } : null;
-  });
+    const saved = (await env.DB.prepare("SELECT v FROM cache WHERE k = 'refresh'").first())?.v;
+    const candidates = [...new Set([saved, env.SPOTIFY_REFRESH_TOKEN].filter(Boolean))];
+    for (const refresh of candidates) {
+      const r = await fetch("https://accounts.spotify.com/api/token", {
+        method: "POST",
+        headers: {
+          Authorization: "Basic " + btoa(`${env.SPOTIFY_CLIENT_ID}:${env.SPOTIFY_CLIENT_SECRET}`),
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body: new URLSearchParams({ grant_type: "refresh_token", refresh_token: refresh }),
+      });
+      const j = await r.json().catch(() => ({}));
+      if (j.access_token) {
+        const next = j.refresh_token || refresh;
+        if (next !== saved) {
+          await env.DB.prepare("INSERT OR REPLACE INTO cache (k, v, ts) VALUES ('refresh', ?, ?)").bind(next, Date.now()).run();
+        }
+        return { t: j.access_token };
+      }
+      // Record why renewing failed (e.g. invalid_grant once the refresh token has expired).
+      await env.DB.prepare("INSERT OR REPLACE INTO cache (k, v, ts) VALUES ('err', ?, ?)")
+        .bind(`${r.status} token ${j.error || ""} ${j.error_description || ""}`.trim(), Date.now()).run();
+    }
+    return null;
+  }, { stale: false }); // an expired token only produces 401s, so never fall back to one
   return t && t.t;
 }
 
@@ -65,6 +93,11 @@ async function spotify(req, env) {
     if (r.status === 429) {
       const wait = Number(r.headers.get("retry-after")) || 60;
       await env.DB.prepare("INSERT OR REPLACE INTO cache (k, v, ts) VALUES ('block', ?, ?)").bind(String(Date.now() + wait * 1000), Date.now()).run();
+    }
+    if (!r.ok) {
+      // Keep the last thing Spotify complained about, so a blank card can be diagnosed from the cache table.
+      const why = (await r.clone().text().catch(() => "")).slice(0, 200);
+      await env.DB.prepare("INSERT OR REPLACE INTO cache (k, v, ts) VALUES ('err', ?, ?)").bind(`${r.status} ${p.split("?")[0]} ${why}`, Date.now()).run();
     }
     return r;
   };
@@ -99,7 +132,7 @@ async function spotify(req, env) {
       let artists = topArtists.map((a) => a.name);
       if (!artists.length) artists = [...new Set(recent.flatMap((i) => i.track.artists.map((a) => a.name)))].slice(0, 4);
       return { last: recent[0] ? shape(recent[0].track) : null, top, artists };
-    }),
+    }, { good: hasMusic }),
   ]);
 
   let now = null;
