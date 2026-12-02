@@ -20,11 +20,8 @@ export default function Beyond() {
           ))}
           <Spotify />
           <article className="card p-6 sm:col-span-2">
-            <p className="eyebrow">Favourite genre: movies</p>
-            <p className="mt-3 text-[0.94rem] max-w-[60ch]" style={{ color: "var(--ink-2)" }}>
-              {PERSONAL.movieBlurb}
-            </p>
-            <ul className="mt-5 flex flex-wrap gap-3">
+            <p className="eyebrow">Favourite movies</p>
+            <ul className="mt-4 flex flex-wrap gap-3">
               {PERSONAL.movies.map((m) => (
                 <li key={m.title} className="chip">{m.title} <span style={{ opacity: 0.6 }}>· {m.note}</span></li>
               ))}

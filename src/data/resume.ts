@@ -334,10 +334,12 @@ export const PERSONAL = {
     },
   ],
   movies: [
-    { title: "Parasite", note: "Bong Joon-ho, 2019" },
-    { title: "Snowpiercer", note: "Bong Joon-ho, 2013" },
     { title: "The Platform", note: "Galder Gaztelu-Urrutia, 2019" },
+    { title: "Snowpiercer", note: "Bong Joon-ho, 2013" },
+    { title: "Parasite", note: "Bong Joon-ho, 2019" },
+    { title: "Blade Runner 2049", note: "Denis Villeneuve, 2017" },
+    { title: "Ex Machina", note: "Alex Garland, 2014" },
+    { title: "Black Mirror", note: "Charlie Brooker, series" },
+    { title: "Colour Photo", note: "Sandeep Raj, 2020 · favourite Telugu film" },
   ],
-  movieBlurb:
-    "My favourite genre is the class-struggle thriller: films that use a tight, strange setting to say something sharp about who gets what.",
 };
