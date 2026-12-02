@@ -340,6 +340,7 @@ export const PERSONAL = {
     { title: "Blade Runner 2049", note: "Denis Villeneuve, 2017" },
     { title: "Ex Machina", note: "Alex Garland, 2014" },
     { title: "Black Mirror", note: "Charlie Brooker, series" },
-    { title: "Colour Photo", note: "Sandeep Raj, 2020 · favourite Telugu film" },
+    { title: "Colour Photo", note: "Sandeep Raj, 2020 · Telugu" },
   ],
+  movieBlurb: "Mostly class-struggle thrillers and sci-fi, plus a Telugu favourite.",
 };
