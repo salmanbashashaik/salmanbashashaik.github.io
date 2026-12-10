@@ -240,12 +240,12 @@ export type Publication = {
 
 export const PUBLICATIONS: Publication[] = [
   {
-    authors: "Basha, S. S., Hu, B. X., Sun, S., Layton, A., Chen, H. H.",
+    authors: "Hu, B. X., Sun, S., Basha, S. S., Layton, A., Chen, H. H.",
     status: "Poster",
     tone: "accepted",
     title: "DELBERT-2: Pretrained Fingerprint Language Models for DEL Protein Binder Prediction",
     venue: "ICML 2026 Workshop on Foundation Models for the Life Sciences (FM4LS)",
-    note: "First author",
+    note: "Co-author",
     href: "https://arxiv.org/abs/2611.00281",
   },
   {
