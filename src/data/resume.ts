@@ -195,6 +195,23 @@ export const PROJECTS: Project[] = [
     link: { label: "Read the paper on arXiv", href: "https://arxiv.org/abs/2606.25390" },
   },
   {
+    id: "harmonifl",
+    title: "HarmoniFL: privacy-preserving learning across hospitals",
+    org: "Course project with Krish Patel and Hrutil Patel · University of Waterloo",
+    dates: "2026 – 2027",
+    kind: "Federated learning",
+    blurb:
+      "Hospitals train one ICU risk model without sharing patient records, and each can see what the privacy protection costs it. Synthetic data so far.",
+    points: [
+      "Hierarchical federated learning (hospital → region → nation) with secure aggregation and patient-level differential privacy.",
+      "Records are harmonized to OMOP and checked by a data-quality gate at each hospital before training.",
+      "On synthetic networks, the private model understates risk because of gradient clipping, not noise. A larger clipping norm prevents most of it, in line with published work outside health care.",
+      "The live demo runs trained models in the browser on synthetic patients. Not tested on real patients, and not for clinical use.",
+    ],
+    tags: ["Federated learning", "Differential privacy", "Secure aggregation", "OMOP", "FHIR", "PyTorch"],
+    link: { label: "Try the live demo", href: "/harmonifl/" },
+  },
+  {
     id: "rl-t1d",
     viz: "glucose",
     title: "Reinforcement learning for type 1 diabetes insulin dosing",
